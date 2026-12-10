@@ -16,6 +16,12 @@ module HowLongToBeat
     end
   end
 
+  # HLTB served its bot check (Fastly's JavaScript "Client Challenge" page)
+  # instead of the page or API response. Only a browser that runs the
+  # challenge script gets past it, so back off and try again later. A
+  # RequestError, so code that rescues RequestError keeps working.
+  class BlockedError < RequestError; end
+
   # HLTB answered, but not in the shape we know. Usually a site change.
   class ParseError < Error; end
 end
