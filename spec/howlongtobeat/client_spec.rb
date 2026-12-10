@@ -8,6 +8,7 @@ RSpec.describe HowLongToBeat::Client do
   let(:http) { HowLongToBeat::Http.new(min_interval: 0, clock: -> { clock.first }, sleeper: sleeper) }
   let(:client) { described_class.new(http: http, clock: -> { clock.first }, sleeper: sleeper) }
   let(:game_page) { File.binread(File.expand_path('../fixtures/game_page.html', __dir__)) }
+  let(:challenge_page) { File.read(File.expand_path('../fixtures/challenge_page.html', __dir__)) }
 
   describe '#game' do
     it 'fetches the game page once and returns its record' do
@@ -57,6 +58,12 @@ RSpec.describe HowLongToBeat::Client do
       stub_request(:get, "#{base}/game/10270").to_return(status: 200, body: '<html></html>')
 
       expect { client.game(10270) }.to raise_error(HowLongToBeat::ParseError)
+    end
+
+    it 'raises BlockedError, not ParseError, when HLTB serves its bot challenge' do
+      stub_request(:get, "#{base}/game/10270").to_return(status: 200, body: challenge_page)
+
+      expect { client.game(10270) }.to raise_error(HowLongToBeat::BlockedError)
     end
   end
 
@@ -152,6 +159,20 @@ RSpec.describe HowLongToBeat::Client do
       stub_request(:get, base).to_return(status: 429)
 
       expect { client.search('Haven') }.to raise_error(HowLongToBeat::RateLimitedError)
+      expect(a_request(:get, %r{/init})).not_to have_been_made
+    end
+
+    it 'raises BlockedError when /init is challenged' do
+      stub_request(:get, init_url).to_return(status: 200, body: challenge_page)
+
+      expect { client.search('Haven') }.to raise_error(HowLongToBeat::BlockedError)
+      expect(a_request(:post, "#{base}/api/search/site")).not_to have_been_made
+    end
+
+    it 'stops discovery at a challenged script chunk instead of probing fallback endpoints' do
+      stub_request(:get, "#{base}/_next/static/chunks/error.js").to_return(status: 200, body: challenge_page)
+
+      expect { client.search('Haven') }.to raise_error(HowLongToBeat::BlockedError)
       expect(a_request(:get, %r{/init})).not_to have_been_made
     end
 

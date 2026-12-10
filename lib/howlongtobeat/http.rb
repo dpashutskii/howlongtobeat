@@ -7,14 +7,18 @@ module HowLongToBeat
   # Paced HTTP transport for HLTB. Every request waits until at least
   # `min_interval` seconds have passed since the previous one, however the
   # caller loops. 2xx and 404 come back as a Response; 429 raises
-  # RateLimitedError; anything else raises RequestError, so a failure can
-  # never look like "not found".
+  # RateLimitedError; HLTB's bot challenge raises BlockedError; anything else
+  # raises RequestError, so a failure can never look like "not found".
   class Http
     Response = Struct.new(:code, :body)
 
     USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 ' \
                  '(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'
     BASE_URL = 'https://howlongtobeat.com'
+
+    # Fastly's "Client Challenge" page, which HLTB started serving to scripts
+    # on 2026-12-09 in place of any page or API response, with status 200.
+    CHALLENGE_MARKERS = ['/_fs-ch-', '<title>Client Challenge</title>'].freeze
 
     NETWORK_ERRORS = [
       Timeout::Error, IOError, EOFError, SocketError, SystemCallError,
@@ -65,9 +69,19 @@ module HowLongToBeat
     def to_response(uri, response)
       code = response.code.to_i
       raise RateLimitedError, "HLTB rate limited #{uri.path} (429)" if code == 429
-      return Response.new(code, response.body.to_s) if (200..299).cover?(code) || code == 404
+
+      body = response.body.to_s
+      if challenge?(body)
+        raise BlockedError.new("HLTB served a bot challenge for #{uri.path.empty? ? '/' : uri.path}", status: code)
+      end
+
+      return Response.new(code, body) if (200..299).cover?(code) || code == 404
 
       raise RequestError.new("HLTB returned #{code} for #{uri.path}", status: code)
+    end
+
+    def challenge?(body)
+      CHALLENGE_MARKERS.any? { |marker| body.include?(marker) }
     end
 
     def pace!

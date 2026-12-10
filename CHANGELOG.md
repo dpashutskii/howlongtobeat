@@ -25,6 +25,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - None
 
+## [0.5.0] - 2026-12-10
+
+On 2026-12-09 HowLongToBeat started answering scripts with Fastly's JavaScript "Client Challenge" page instead of game pages and API responses, with status 200.
+
+### Added
+- `HowLongToBeat::BlockedError`, a `RequestError` raised when HLTB serves its bot challenge. `status` is the HTTP status the challenge came with.
+
+### Changed
+- A challenged game page, search or `/init` now raises `BlockedError` instead of `ParseError`, so "HLTB is blocking scripts" no longer looks like "HLTB changed its site". Endpoint discovery stops at the first challenge instead of probing the fallback endpoints.
+
 ## [0.4.0] - 2026-11-04
 
 ### Removed

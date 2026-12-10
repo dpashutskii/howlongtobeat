@@ -42,6 +42,8 @@ begin
   client.search("The Witcher 3")     # => [HowLongToBeat::SearchResult, ...]; [] when nothing matches
 rescue HowLongToBeat::RateLimitedError
   # HLTB answered 429: back off before trying again
+rescue HowLongToBeat::BlockedError
+  # HLTB served its JavaScript bot challenge instead of data: back off and try later
 rescue HowLongToBeat::RequestError
   # network failure, timeout or an HTTP error: retry later
 rescue HowLongToBeat::ParseError

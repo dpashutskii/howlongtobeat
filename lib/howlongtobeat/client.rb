@@ -159,6 +159,8 @@ module HowLongToBeat
 
       info = HTMLRequests::SearchInfo.new(response.body)
       info if info.authenticated? && !info.search_url.to_s.empty?
+    rescue BlockedError
+      raise # HLTB is challenging us; the fallback endpoints would be challenged too
     rescue RequestError
       nil # a redirected or broken chunk (e.g. the consent script) is not fatal
     end

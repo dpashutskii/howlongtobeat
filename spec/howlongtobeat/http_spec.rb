@@ -58,6 +58,36 @@ RSpec.describe HowLongToBeat::Http do
     expect { http.get(url) }.to raise_error(HowLongToBeat::RequestError, /403/)
   end
 
+  context 'when HLTB serves its bot challenge' do
+    let(:challenge_page) { File.read(File.expand_path('../fixtures/challenge_page.html', __dir__)) }
+
+    it 'raises BlockedError with the status, even though the challenge comes back as 200' do
+      stub_request(:get, url).to_return(status: 200, body: challenge_page)
+
+      expect { http.get(url) }.to raise_error(HowLongToBeat::BlockedError, %r{bot challenge for /game/10270}) { |error|
+        expect(error.status).to eq(200)
+      }
+    end
+
+    it 'raises BlockedError for a challenged POST' do
+      stub_request(:post, 'https://howlongtobeat.com/api/search/site').to_return(status: 200, body: challenge_page)
+
+      expect { http.post('https://howlongtobeat.com/api/search/site', {}, '{}') }
+        .to raise_error(HowLongToBeat::BlockedError)
+    end
+
+    it 'is a RequestError, so callers that rescue RequestError still catch it' do
+      expect(HowLongToBeat::BlockedError.ancestors).to include(HowLongToBeat::RequestError)
+    end
+  end
+
+  it 'does not mistake a real game page for the challenge' do
+    game_page = File.binread(File.expand_path('../fixtures/game_page.html', __dir__))
+    stub_request(:get, url).to_return(status: 200, body: game_page)
+
+    expect(http.get(url).code).to eq(200)
+  end
+
   it 'raises RequestError on a redirect instead of following it' do
     stub_request(:get, url).to_return(status: 302, headers: { 'Location' => 'https://example.com' })
 
