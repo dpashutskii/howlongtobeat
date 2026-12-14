@@ -12,8 +12,12 @@ module HowLongToBeat
   class Http
     Response = Struct.new(:code, :body)
 
-    USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 ' \
-                 '(KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'
+    # An honest User-Agent that names the library and where to find it. HLTB's
+    # Fastly setup (since 2026-12-09) serves its JavaScript challenge to
+    # browser User-Agents that run no JavaScript and to any User-Agent
+    # containing "ruby", but lets a self-identifying client through. So:
+    # "-rb", not "-ruby", and keep the "(+URL)" contact.
+    USER_AGENT = "howlongtobeat-rb/#{VERSION} (+https://github.com/dpashutskii/howlongtobeat)".freeze
     BASE_URL = 'https://howlongtobeat.com'
 
     # Fastly's "Client Challenge" page, which HLTB started serving to scripts

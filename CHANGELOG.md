@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - None
 
+## [0.5.1] - 2026-12-14
+
+### Fixed
+- Requests get through HLTB's bot challenge again. The client used to send a Chrome User-Agent; HLTB's Fastly setup challenges browser User-Agents that run no JavaScript, and any User-Agent containing "ruby". It now identifies itself honestly as `howlongtobeat-rb/<version> (+https://github.com/dpashutskii/howlongtobeat)`, the same approach as howlongtobeatpy 1.0.25. Game pages and search both work with it again.
+
 ## [0.5.0] - 2026-12-10
 
 On 2026-12-09 HowLongToBeat started answering scripts with Fastly's JavaScript "Client Challenge" page instead of game pages and API responses, with status 200.
