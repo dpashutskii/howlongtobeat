@@ -106,12 +106,17 @@ RSpec.describe HowLongToBeat::Http do
     expect { http.get(url) }.to raise_error(HowLongToBeat::RequestError, /Zlib::DataError/)
   end
 
-  it 'sends the fixed browser User-Agent' do
+  it 'sends the fixed User-Agent' do
     stub_request(:get, url).to_return(status: 200)
 
     http.get(url)
 
     expect(a_request(:get, url).with(headers: { 'User-Agent' => described_class::USER_AGENT })).to have_been_made
+  end
+
+  it 'identifies itself without the word HLTB challenges' do
+    expect(described_class::USER_AGENT).to start_with("howlongtobeat-rb/#{HowLongToBeat::VERSION} (+https://")
+    expect(described_class::USER_AGENT).not_to match(/ruby|mozilla/i)
   end
 
   it 'lets callers override headers' do
